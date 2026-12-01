@@ -339,6 +339,12 @@ F1~F5는 서버 없이 이 저장소 안에서 끝난다. 순서대로 쌓인다
   로드 게이트). **D17 2단계(`POST /say` 동일 경로)의 선행.** cli UTF-8은 별도 선행 처리(PR #36).
 - 웨이크워드 **영어 폴백·`ready` early-return 잠재 함정** — E6 부품 D(모델 커밋)로 실해가 사라져
   강등. 모델을 다시 gitignore로 되돌리면 재소환.
+- **GPT-SoVITS 레퍼런스 캐시** — 신설(2026.12.01, 사용자 판단: 나중에). 어댑터가 문장마다
+  `inference_webui.get_tts_wav`를 불러 레퍼런스(HuBERT 인코딩)를 매번 다시 처리한다. 실측 **문장당
+  ~370ms, 합성의 ~11%**(aris v2, CPU). 첫 오디오도 같은 만큼 줄어든다. 같은 저장소의
+  `TTS_infer_pack/TTS.py`에 `prompt_cache`(슬롯 1개)가 있어 그쪽으로 옮기는 게 정석이다.
+  옮기면 가중치 핫스왑·폭주 재시도·shim을 다시 검증해야 한다. D8과 무관하게 지금 CPU에서 할 수 있다.
+  상세 → [research/animama_review.md](./research/animama_review.md) §9.
 - TTS **엔진** 핫스왑(gptsovits↔타 어댑터): in-process 로드가 sys.path·CWD·env를 전역 오염시켜
   프로세스 내 교체 불가. 엔진은 D3 확정이라 실익 낮음.
 - Phase 4(장기기억·사실 충돌·망각) — **D9 친밀도·페르소나 전환은 폐기**(2026.08.31, aliveness §3.3)
