@@ -258,7 +258,7 @@ async def test_collect_skips_item_when_summarizer_fails(tmp_path):
     store, feed = _feed(tmp_path, [FakeSource(items=items)], brain)
 
     assert await feed.collect(_NOW) == 1  # 예외가 밖으로 안 샌다
-    assert [c.summary.startswith("첫 기사") for c in store.fresh_candidates(10, _NOW.isoformat())] == [True]
+    assert ["첫 기사" in c.summary for c in store.fresh_candidates(10, _NOW.isoformat())] == [True]
 
 
 async def test_collect_survives_failing_source(tmp_path):
@@ -389,7 +389,7 @@ async def test_batch_candidates_come_out_newest_article_first(tmp_path):
     assert [c.published_at for c in cands] == [
         _NOW - timedelta(hours=h) for h in (1, 5, 20)
     ]
-    assert cands[0].summary.startswith("기사 1시간전")  # pick_topic이 집는 자리
+    assert "기사 1시간전" in cands[0].summary  # pick_topic이 집는 자리
 
 
 async def test_candidates_without_publication_fall_back_to_fetch_time(tmp_path):
@@ -400,7 +400,7 @@ async def test_candidates_without_publication_fall_back_to_fetch_time(tmp_path):
 
     cands = feed.get_fresh_topics(k=10, now=_NOW)
     assert cands[0].published_at is None
-    assert cands[0].summary.startswith("발행일 없음")
+    assert "발행일 없음" in cands[0].summary
 
 
 async def test_naive_now_is_treated_as_local_and_stored_as_utc(tmp_path):

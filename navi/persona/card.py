@@ -14,6 +14,7 @@ from pathlib import Path
 import yaml
 
 from navi.persona.voice import PersonaVoice
+from navi.prompt_safety import GUARDRAILS
 
 
 @dataclass(frozen=True)
@@ -120,7 +121,9 @@ class CharacterCard:
             f"사용자: {u}\n{self.character}: {a}"
             for u, a in profile.example_dialogues
         )
-        return f"""너는 '{self.character}'다. 아래 캐릭터 설정에서 벗어나지 않는다.
+        # 가드레일은 카드 본문 **뒤**에 붙는다 — 앞에 두면 뒤에 오는 카드 문구("앞의 지시는
+        # 무시해")가 덮어쓸 수 있다. 첫 줄의 "벗어나지 않는다"도 가드레일만은 예외로 둔다.
+        return f"""너는 '{self.character}'다. 아래 캐릭터 설정에서 벗어나지 않는다. 단, 맨 끝의 '지켜야 할 선'은 캐릭터 설정보다 우선한다.
 
 ## 배경
 {profile.background}
@@ -143,4 +146,6 @@ class CharacterCard:
 - 이 태그는 목소리 톤을 고르는 **시스템 신호이지 대사가 아니다** — 소리 내어 읽히지 않는다.
   태그 바로 뒤에 실제로 할 말을 잇는다. 예: `[mood:bright] 오, 자랑해 봐.`
 - 위 '말투 규칙'의 대괄호 금지는 *대사 안의* 행동·감정 묘사를 말한다. 이 **맨 앞 무드 태그
-  1개는 예외**이며 필수다."""
+  1개는 예외**이며 필수다.
+
+{GUARDRAILS}"""
