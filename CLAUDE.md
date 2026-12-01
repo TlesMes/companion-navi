@@ -57,8 +57,8 @@ type(scope): 제목 (한국어, 50자 내)
 사실·콜백 소재는 `<article>`·`<facts>`·`<material>` 태그로 감싸고 같은 태그를 이스케이프한다
 ([navi/prompt_safety.py](./navi/prompt_safety.py), Java는 `PromptSafety`). 시스템 프롬프트 맨 끝에 "지켜야 할 선".
 **선제 프레임은 소재가 먼저, 지시가 뒤** — 순서를 뒤집으면 질문끝 위반이 늘었다. 그 앞에 부팅 스모크 테스트(#74)와
-페르소나 전환 로딩 표시(#75)가 머지됐다. **다음은 [checklist.md](./docs/checklist.md) H 묶음** — D10 잔여(위기
-자원은 코드가 넣는다), S1 프로토콜 표현 필드, X1 감정 강도, X8 벤치마크 하네스([extensions.md](./docs/design/extensions.md) §3).
+페르소나 전환 로딩 표시(#75)가 머지됐다. **다음은 [checklist.md](./docs/checklist.md) H 묶음** — D10 잔여(AI 고지·
+선제 발화 규제 조사), S1 프로토콜 표현 필드, X1 감정 강도, X8 벤치마크 하네스([extensions.md](./docs/design/extensions.md) §3).
 
 **이하는 2026.11.25 기준 기록이다.**
 
