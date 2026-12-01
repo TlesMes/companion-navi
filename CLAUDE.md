@@ -27,6 +27,7 @@
 | [docs/design/service.md](./docs/design/service.md) | 서비스화 설계 — 서버 코어 + 엣지 음성, 결정 D18~D31, 공백·취약점 검토 | 서버·클라이언트 분리 작업 시 |
 | [docs/design/protocol.md](./docs/design/protocol.md) | 클라이언트-서버 프로토콜 v1 — 메시지·오류 코드·턴 확정·끊김(D22). 실행법은 [server/README.md](./server/README.md) | 서버 턴 스트림·클라이언트 연결 모드를 건드릴 때 |
 | [docs/design/memory.md](./docs/design/memory.md) | Phase 4 기억 계층 — 계약 변경·PR 분할, **구현된 형태와 실호출 결과(§4.1~§4.3)** | 기억·사실 추출·조립 주입을 건드릴 때 |
+| [docs/design/extensions.md](./docs/design/extensions.md) | 가져올 구조(S1~S5)·확장 기능(X1~X10)·순서 | 감정·기억·안전·턴테이킹·아바타 확장을 설계할 때 |
 | [docs/research/tts_pivot.md](./docs/research/tts_pivot.md) | Supertonic→Zero-shot 보이스 클로닝 전환 및 아키텍처 검토 | D3 배경 파악 시 |
 
 ## 커밋 컨벤션 (Conventional Commits)

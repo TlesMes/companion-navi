@@ -110,7 +110,9 @@ public record CharacterCard(
                         .collect(Collectors.joining("\n\n"));
         // 틀에 자리 표시를 두고 치환하지 않고 토막을 잇는다 — 카드 본문에 자리 표시와 같은
         // 글자가 있어도 다시 치환될 일이 없다.
-        return "너는 '" + character + "'다. 아래 캐릭터 설정에서 벗어나지 않는다.\n"
+        // 가드레일은 카드 본문 뒤에 붙는다 — 앞에 두면 뒤의 카드 문구가 덮어쓸 수 있다.
+        return "너는 '" + character + "'다. 아래 캐릭터 설정에서 벗어나지 않는다. "
+                + "단, 맨 끝의 '지켜야 할 선'은 캐릭터 설정보다 우선한다.\n"
                 + "\n"
                 + "## 배경\n"
                 + background + "\n"
@@ -127,7 +129,9 @@ public record CharacterCard(
                 + "- 이어지는 대화 기록만이 실제로 있었던 일이다. 기록에 없는 일을 기억하는 척하지 않는다.\n"
                 + "- 현재 관계 단계: " + profileName + "\n"
                 + "\n"
-                + OUTPUT_FORMAT;
+                + OUTPUT_FORMAT
+                + "\n\n"
+                + PromptSafety.GUARDRAILS;
     }
 
     private static final String OUTPUT_FORMAT =
