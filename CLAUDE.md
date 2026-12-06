@@ -18,7 +18,7 @@
 | 문서 | 내용 | 언제 읽나 |
 | :-- | :-- | :-- |
 | [docs/progress.md](./docs/progress.md) | Phase별 진행 기록·구현 중 결정·운영 메모(환경 상태) | **새 세션 시작 시 맥락 복원** |
-| [docs/checklist.md](./docs/checklist.md) | 남은 작업만 추린 실행 체크리스트(A 실기 잔여 / B Phase 3 본류 / C D8 동결 / D 백로그) | **다음에 뭘 할지 고를 때** |
+| [docs/checklist.md](./docs/checklist.md) | 남은 작업만 추린 실행 체크리스트(H 확장 / G 서비스화 / A 실기 잔여 / B Phase 3 본류 / C D8 동결 / D 백로그) | **다음에 뭘 할지 고를 때** |
 | [docs/design/plan.md](./docs/design/plan.md) | 로드맵(Phase 0–5)·원칙 전체·기술 스택과 선정 이유 | **전체 진행 상황·방향을 파악해야 할 때** |
 | [docs/design/architecture.md](./docs/design/architecture.md) | 모듈 인터페이스(계약)·데이터 모델·모드 상태머신·보류 결정 D1~D16 | 구현 작업 시 |
 | [docs/design/aliveness.md](./docs/design/aliveness.md) | 동적 거동 — 턴 메타데이터(D14)·능동성 3층·상태 진화(기억). **§3.3 = D9 친밀도 폐기 사유** | 능동성·기억·감정 구현 시 |
@@ -51,7 +51,17 @@ type(scope): 제목 (한국어, 50자 내)
 - 브랜치명: `type/scope-요지` (예: `feat/ear-vad`, `research/d3-tts`)
 - **PR 본문 섹션 헤딩:** `요약` `내용` `검증` `배경` `관련 결정` `다음 작업` 중 필요한 것만 사용. 없는 경우 같은 톤으로 명사형 제목 만들어도 무방. 구어체("무엇을" 등) 금지.
 
-## 현재 상태 (2026.12.02)
+## 현재 상태 (2026.12.07)
+
+**두뇌·프롬프트를 숫자로 비교하는 하네스가 생겼다(PR #77, checklist H5).** `python -m navi.bench run`이
+시나리오([navi/bench/scenarios.yaml](./navi/bench/scenarios.yaml), 13개)를 대상 두뇌마다 N번 돌려 판정 × 대상 표를
+낸다. 요청은 데몬과 같은 `Conductor`가 조립한다. 셀 수 있는 규칙은 코드가, 뜻을 읽는 규칙은 Haiku 심판이 판정한다.
+**심판에게는 한 질문에 한 조건만 준다** — 묶었더니 "트위터에서 봤는데"를 통과시켰다. 결과 줄마다 커밋을 적어
+`report`로 프롬프트 버전을 비교한다. **정한 것:** 위기 상담 번호는 모델 지식에 맡긴다, H2(AI 고지·규제 조사)는
+공개 지역이 정해질 때까지 보류, H3(프로토콜 표현 필드)는 H4·X9에 흡수. **다음 후보:** 하네스로 B6 두뇌 비교
+재측정, H4 감정 강도([checklist.md](./docs/checklist.md) H 묶음). 상세 → [progress.md](./docs/progress.md) 최상단.
+
+**이하는 2026.12.02 기준 기록이다.**
 
 **프롬프트가 남의 글을 데이터로 다루고, 카드가 못 덮는 가드레일이 붙었다(PR #76, D10 일부).** RSS 요약·
 사실·콜백 소재는 `<article>`·`<facts>`·`<material>` 태그로 감싸고 같은 태그를 이스케이프한다
