@@ -114,6 +114,12 @@ class DaemonState:
         elif event.kind == EventKind.SLEEP:
             self.listening_mode = "sleep"
 
+    def forget_conversation(self) -> None:
+        """대화 원문을 지웠을 때 — 링버퍼의 대화 이벤트(GUI 대화 목록의 재료)도 비운다."""
+        kept = [e for e in self.last_events if e.kind not in (EventKind.HEARD, EventKind.RESPONSE)]
+        self.last_events.clear()
+        self.last_events.extend(kept)
+
     def snapshot(self, *, now: Callable[[], float] = time.monotonic) -> dict:
         return {
             "listening_mode": self.listening_mode,
@@ -931,11 +937,14 @@ async def _run(config, args) -> None:
     control_task: asyncio.Task | None = None
     if config.control.enabled:
         from navi.control import create_app, create_server
+        from navi.control.memory import MemoryControl
 
         control_server = create_server(
             create_app(
                 core=core, bus=bus, swap=swap,
                 server_url=config.server.url if backend.connected else None,
+                # 연결 모드의 기억은 서버에 있다 — 로컬 DB를 보여 주면 엉뚱한 기억이 보인다.
+                memory=None if backend.connected else MemoryControl(store, user_id),
             ),
             config.control.port,
         )

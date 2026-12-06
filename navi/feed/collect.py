@@ -226,6 +226,7 @@ class Feed:
         if len(user_turns) < _MIN_TURNS_FOR_EXTRACT:
             return _ContributorResult(responded=True, attempted=0, stored=0)  # LLM 미호출
 
+        generation = getattr(self._store, "forget_generation", 0)
         try:
             pairs = await extract_callbacks(
                 self._summarizer, self._model, turns, now, self._max_callbacks
@@ -233,6 +234,9 @@ class Feed:
         except Exception:
             log.warning("콜백 추출 실패", exc_info=True)
             return _ContributorResult(responded=True, attempted=1, stored=0)  # 장애로 본다
+        if getattr(self._store, "forget_generation", 0) != generation:
+            # 기다리는 동안 기억이 지워졌다 — 지운 대화로 만든 재료를 적재하지 않는다.
+            return _ContributorResult(responded=True, attempted=0, stored=0)
 
         bucket = int(now.timestamp() // self._callback_dedup_window_s)
         expires_at = (now + self._callback_ttl).isoformat()
