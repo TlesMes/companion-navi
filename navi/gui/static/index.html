@@ -319,6 +319,23 @@
   }
   .set-tabs button:hover { background: transparent; color: var(--text-secondary); }
   .set-tabs button.on { color: var(--text-accent); border-bottom-color: var(--fill-accent); }
+  /* 기억 탭 — 사실 행을 그대로 보여 준다(gui_v2_mockup ③). 지우기는 진짜 삭제라 두 번 누른다. */
+  .fact-row {
+    display: flex; align-items: flex-start; gap: 8px; padding: 8px 0;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .fact-row:last-child { border-bottom: none; }
+  .fact-row .k {
+    flex-shrink: 0; font-size: 10px; color: var(--text-muted); padding: 2px 6px; margin-top: 1px;
+    border: 0.5px solid var(--border-strong); border-radius: var(--radius);
+  }
+  .fact-row .t { flex: 1; min-width: 0; font-size: 12px; line-height: 1.55; color: var(--text-primary); }
+  .fact-row .t .meta { display: block; font-size: 10px; color: var(--text-muted); }
+  .fact-row button { flex-shrink: 0; font-size: 11px; padding: 3px 7px; }
+  .fact-row button.armed, button.danger {
+    background: var(--bg-warn); color: var(--text-warn); border-color: transparent;
+  }
+  .mem-foot { display: flex; justify-content: flex-end; padding-top: 10px; }
   .set-pane { display: none; }
   .set-pane.on { display: block; }
   .set-row {
@@ -515,6 +532,7 @@
     </div>
     <div class="set-tabs">
       <button data-tab="brain" class="on">두뇌</button>
+      <button data-tab="memory">기억</button>
       <button data-tab="general">일반</button>
     </div>
     <div class="sheet-body">
@@ -550,6 +568,12 @@
         <p class="panel-note" id="brain-note">키는 .env에 저장돼요(기억 DB 아님) · 교체 전에 실제로 대답하는지
         확인하고, 실패하면 지금 두뇌를 그대로 둡니다<br>
         재생 중엔 대기 · 벤더 선택은 재기동해도 유지돼요</p>
+      </div>
+
+      <div class="set-pane" id="pane-memory">
+        <p class="panel-note" id="mem-note" style="margin-top:0">—</p>
+        <div id="fact-list"></div>
+        <div class="mem-foot"><button class="danger" id="btn-forget">기억 모두 지우기</button></div>
       </div>
 
       <div class="set-pane" id="pane-general">
@@ -593,6 +617,26 @@
         <button data-close="confirm-shutdown" style="flex:1; padding:9px;">취소</button>
         <button id="do-shutdown" style="flex:1; padding:9px;
           background:var(--bg-accent); color:var(--text-accent); border-color:var(--border-accent);">재우기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 기억 모두 지우기 — 되돌릴 수 없는 삭제라 한 번 확인하고, 대화 원문까지 지울지 고른다 -->
+<div class="overlay" id="confirm-forget">
+  <div class="sheet">
+    <div class="sheet-body" style="padding:18px 16px 20px;">
+      <p style="color:var(--text-primary); font-size:14px; margin:0 0 4px; text-align:center;">기억을 모두 지울까요?</p>
+      <p style="font-size:11px; color:var(--text-muted); margin:0 0 12px; line-height:1.5; text-align:center;">
+        지운 기억은 되돌릴 수 없어요.</p>
+      <label style="display:flex; gap:8px; align-items:flex-start; font-size:12px; margin:0 0 16px; line-height:1.5;">
+        <input type="checkbox" id="forget-turns" style="margin-top:3px;">
+        <span>대화 원문도 함께 지우기<br><span style="font-size:10.5px; color:var(--text-muted);">
+          안 지우면 최근 대화에 남은 내용은 나비가 한동안 더 알고 있어요</span></span>
+      </label>
+      <div style="display:flex; gap:8px;">
+        <button data-close="confirm-forget" style="flex:1; padding:9px;">취소</button>
+        <button id="do-forget" class="danger" style="flex:1; padding:9px;">지우기</button>
       </div>
     </div>
   </div>
@@ -1192,6 +1236,7 @@ let brainState = null;
 
 async function openSettings() {
   $("settings-panel").classList.add("open");
+  if ($("pane-memory").classList.contains("on")) loadFacts();
   try {
     brainState = await api("GET", "/brain");
   } catch (e) {
@@ -1259,6 +1304,68 @@ async function submitBrain() {
   renderBrain();
 }
 
+/* ═══ 기억 탭 (X5) ═══ */
+// 단독 모드만 — 연결 모드면 데몬이 503으로 사유를 준다(기억이 서버에 있다).
+const FACT_KIND = { profile: "신상", preference: "취향", ongoing: "요즘", plan: "일정" };
+
+function mmdd(iso) { const d = new Date(iso); return `${d.getMonth() + 1}.${d.getDate()}`; }
+
+async function loadFacts() {
+  const list = $("fact-list");
+  list.innerHTML = "";
+  $("btn-forget").disabled = true;
+  try {
+    const { facts } = await api("GET", "/facts");
+    $("mem-note").textContent = facts.length
+      ? `대화에서 뽑은 사실 ${facts.length}개 · 지운 사실은 다음 턴부터 안 들어가요`
+      : "아직 기억한 사실이 없어요";
+    $("btn-forget").disabled = false;
+    for (const f of facts) {
+      const row = document.createElement("div");
+      row.className = "fact-row";
+      const until = f.expires_at ? ` · ${mmdd(f.expires_at)}까지` : "";
+      row.innerHTML = `<span class="k">${esc(FACT_KIND[f.kind] || f.kind)}</span>`
+        + `<div class="t">${esc(f.text)}<span class="meta">${mmdd(f.created_at)} 대화에서${until}</span></div>`
+        + `<button>지우기</button>`;
+      row.querySelector("button").onclick = (e) => deleteFact(f.id, e.currentTarget);
+      list.appendChild(row);
+    }
+  } catch (e) {
+    $("mem-note").textContent = e.message;
+  }
+}
+
+// 진짜 삭제라 두 번 누른다 — 첫 클릭은 무장만, 3초 안에 다시 누르면 지운다.
+async function deleteFact(id, btn) {
+  if (!btn.classList.contains("armed")) {
+    btn.classList.add("armed"); btn.textContent = "정말?";
+    setTimeout(() => { btn.classList.remove("armed"); btn.textContent = "지우기"; }, 3000);
+    return;
+  }
+  btn.disabled = true;
+  try {
+    await api("DELETE", `/facts/${id}`);
+    toast("지웠어요 — 다음 턴부터 안 들어가요");
+  } catch (e) { toast(e.message); }
+  loadFacts();
+}
+
+function clearChat() {
+  for (const el of $("chat").querySelectorAll(".msg, .chat-note")) el.remove();
+  $("chat-empty").style.display = "";
+}
+
+async function forgetAll() {
+  const withTurns = $("forget-turns").checked;
+  $("confirm-forget").classList.remove("open");
+  try {
+    const r = await api("POST", "/facts/forget", { with_turns: withTurns });
+    if (withTurns) clearChat();
+    toast(withTurns ? `사실 ${r.facts}개와 대화 ${r.turns}줄을 지웠어요` : `사실 ${r.facts}개를 지웠어요`);
+  } catch (e) { toast(e.message); }
+  loadFacts();
+}
+
 /* ═══ 배선 ═══ */
 function init() {
   initTheme();
@@ -1311,7 +1418,13 @@ function init() {
       for (const o of document.querySelectorAll(".set-tabs button")) o.classList.toggle("on", o === b);
       for (const p of document.querySelectorAll(".set-pane"))
         p.classList.toggle("on", p.id === `pane-${b.dataset.tab}`);
+      if (b.dataset.tab === "memory") loadFacts();  // 열 때마다 새로 — 추출이 그사이 돌았을 수 있다
     };
+  $("btn-forget").onclick = () => {
+    $("forget-turns").checked = false;  // 원문 삭제는 매번 새로 고른다
+    $("confirm-forget").classList.add("open");
+  };
+  $("do-forget").onclick = forgetAll;
   for (const id of ["profile-btn", "btn-settings", "btn-log", "btn-shutdown", "btn-min", "btn-close"])
     for (const evt of ["mousedown", "pointerdown", "touchstart"])
       $(id).addEventListener(evt, (e) => e.stopPropagation());

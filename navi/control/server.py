@@ -27,6 +27,7 @@ from pydantic import BaseModel, SecretStr
 
 from navi.bus import Event, EventBus, EventKind
 from navi.brain.base import BrainAuthError, BrainUnavailable
+from navi.control.memory import MemoryControl
 from navi.control.runtime import PersonaUnavailable, SwapBusy, SwapRuntime
 from navi.daemon import DaemonCore
 from navi.heartbeat import Mode, ModeCommand, SleepWindow
@@ -46,6 +47,10 @@ _COMMANDS = {
 class WindowBody(BaseModel):
     start: str  # "HH:MM"
     end: str
+
+
+class ForgetBody(BaseModel):
+    with_turns: bool = False  # 대화 원문까지 지울지 — GUI 확인 창에서 고른다
 
 
 class SayBody(BaseModel):
@@ -102,6 +107,7 @@ def create_app(
     bus: EventBus,
     swap: SwapRuntime | None = None,
     server_url: str | None = None,
+    memory: MemoryControl | None = None,
 ) -> FastAPI:
     """DaemonCore·버스를 주입받아 FastAPI 앱 구성 — 테스트는 가짜 부품으로 같은 앱을 만든다.
 
@@ -232,6 +238,34 @@ def create_app(
             raise HTTPException(422, str(exc)) from exc
         except RuntimeError as exc:  # 키 부재·런타임 미구성
             raise HTTPException(422, str(exc)) from exc
+
+    # --- 기억 보기·지우기 (X5) — 단독 모드만. 연결 모드는 서버 삭제 API 몫 ---
+
+    def _memory() -> MemoryControl:
+        if memory is None:
+            raise HTTPException(
+                503,
+                "연결 모드에서는 기억이 서버에 있어요" if server_url else "기억 런타임 미구성",
+            )
+        return memory
+
+    @app.get("/facts")
+    async def facts() -> dict:
+        return {"facts": _memory().facts()}
+
+    @app.delete("/facts/{fact_id}")
+    async def delete_fact(fact_id: int) -> dict:
+        deleted = _memory().delete(fact_id)
+        if not deleted:
+            raise HTTPException(404, f"없는 사실: {fact_id}")
+        return {"deleted": deleted}
+
+    @app.post("/facts/forget")
+    async def forget(body: ForgetBody) -> dict:
+        counts = _memory().forget(with_turns=body.with_turns)
+        if body.with_turns:
+            core.state.forget_conversation()
+        return counts
 
     # --- 타이핑 입력 (D17 2단계) — STT만 건너뛰고 음성과 같은 경로를 탄다 ---
 

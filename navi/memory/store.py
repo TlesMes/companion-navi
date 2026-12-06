@@ -196,6 +196,74 @@ class MemoryStore(MemoryPort):
         rest = [f for f in active if f.kind != "profile"]
         return profile + (rest[-room:] if room > 0 else [])
 
+    # ─── 사용자가 지우기 (GUI 기억 탭) ─────────────────────────
+    # 지우기는 진짜 삭제다(2026.12.07 결정) — 숨김 플래그를 두면 "지웠다"가 거짓말이 된다.
+    # forget_generation: 지우기가 일어날 때마다 오른다. LLM을 기다리는 동안 지우기가 끼면
+    # 추출기·콜백 수집이 이 값을 보고 손에 든 묶음을 버린다 — 안 그러면 방금 지운 대화에서
+    # 뽑은 사실이 지우기 뒤에 다시 적재된다. 영속하지 않는다(진행 중 호출만 가르면 된다).
+    forget_generation: int = 0
+
+    def delete_fact(self, user_id: int, fact_id: int) -> int:
+        """사실 하나와 그것이 대체한 옛 버전들을 지운다. 지운 행 수, 없으면 0.
+
+        옛 버전("동생은 부산에 산다" → "동생은 서울로 이사했다")은 주입되지 않을 뿐 행으로
+        남아 있으므로, 현재 행만 지우면 같은 정보의 옛 판이 DB에 남는다.
+        """
+        ids = [
+            r[0]
+            for r in self._conn.execute(
+                "WITH RECURSIVE chain(id) AS ("
+                "  SELECT fact_id FROM fact WHERE fact_id = ? AND user_id = ?"
+                "  UNION SELECT f.fact_id FROM fact f JOIN chain c ON f.superseded_by = c.id"
+                "   WHERE f.user_id = ?"
+                ") SELECT id FROM chain",
+                (fact_id, user_id, user_id),
+            )
+        ]
+        if not ids:
+            return 0
+        self._conn.execute(
+            f"DELETE FROM fact WHERE fact_id IN ({','.join('?' * len(ids))})", ids
+        )
+        self._conn.commit()
+        return len(ids)
+
+    def forget(self, user_id: int, *, with_turns: bool) -> dict[str, int]:
+        """기억을 모두 지운다. 지운 행 수를 종류별로 돌려준다.
+
+        with_turns=False: 사실만 지우고 추출 커서를 마지막 턴으로 옮긴다 — 커서 뒤에 남은
+        대화가 나중에 추출돼 "다 지웠는데 다시 생기는" 일을 막는다.
+        with_turns=True: 대화 원문과 그것에서 만든 콜백 재료(topic_candidate source='memory')까지
+        지우고 커서를 처음으로 돌린다.
+        """
+        cur = self._conn.cursor()
+        counts = {
+            "facts": cur.execute("DELETE FROM fact WHERE user_id = ?", (user_id,)).rowcount
+        }
+        if with_turns:
+            counts["turns"] = cur.execute(
+                "DELETE FROM conversation_turn WHERE user_id = ?", (user_id,)
+            ).rowcount
+            # topic_candidate는 단일 사용자 전제라 user_id가 없다(service.md §1).
+            counts["callbacks"] = cur.execute(
+                "DELETE FROM topic_candidate WHERE source = 'memory'"
+            ).rowcount
+            cur.execute("DELETE FROM fact_cursor WHERE user_id = ?", (user_id,))
+        else:
+            last = cur.execute(
+                "SELECT MAX(turn_id) FROM conversation_turn WHERE user_id = ?", (user_id,)
+            ).fetchone()[0]
+            if last is not None:
+                cur.execute(
+                    "INSERT INTO fact_cursor (user_id, last_turn_id, updated_at) VALUES (?, ?, ?)"
+                    " ON CONFLICT(user_id) DO UPDATE SET last_turn_id = excluded.last_turn_id,"
+                    " updated_at = excluded.updated_at",
+                    (user_id, last, _now_iso()),
+                )
+        self._conn.commit()
+        self.forget_generation += 1
+        return counts
+
     def fact_cursor(self, user_id: int) -> int:
         """추출기에 보인 마지막 turn_id — 없으면 0(처음부터)."""
         row = self._conn.execute(

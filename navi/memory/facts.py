@@ -350,6 +350,7 @@ class FactExtractor:
 
     async def _extract(self, turns: list[Turn], user_turns: list[Turn], now: datetime) -> int:
         known = self._store.active_facts(self._user_id, now.isoformat(), self._max_known)
+        generation = self._store.forget_generation
         request = LlmRequest(
             system=FACT_SYSTEM,
             messages=[Message(role="user", text=build_fact_prompt(turns, known, now))],
@@ -367,6 +368,11 @@ class FactExtractor:
             )
             return 0
         self._retry_after = None
+        if self._store.forget_generation != generation:
+            # 기다리는 동안 사용자가 기억을 지웠다 — 이 묶음은 지운 대화일 수 있다. 커서도
+            # 건드리지 않는다(forget이 이미 정했다).
+            log.info("사실 추출 — 도중에 기억이 지워져 이 묶음을 버린다")
+            return 0
 
         stored = self._apply(parse_facts(reply, self._max_facts), turns, user_turns, known, now)
         # 뽑은 게 없어도 옮긴다 — "기억할 게 없다"도 정당한 답이고, 안 옮기면 같은 대화를
