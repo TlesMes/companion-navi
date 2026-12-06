@@ -48,7 +48,10 @@ def create_brain(config: Config, *, vendor: str | None = None) -> BrainAdapter:
 
         if not config.anthropic_api_key:
             raise RuntimeError("ANTHROPIC_API_KEY가 없습니다 — .env에 키를 채우세요.")
-        return AnthropicBrain(api_key=config.anthropic_api_key)
+        return AnthropicBrain(
+            api_key=config.anthropic_api_key,
+            request_options=config.brain.request_options,
+        )
     if vendor == "echo":
         from navi.brain.echo import EchoBrain
 

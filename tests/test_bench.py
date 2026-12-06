@@ -260,3 +260,10 @@ def test_rows_round_trip_as_jsonl(tmp_path):
     path.write_text(json.dumps(_row("a", "c", {"q": True}), ensure_ascii=False) + "\n",
                     encoding="utf-8")
     assert load_rows([path])[0]["target"] == "a"
+
+
+def test_parse_target_tag_names_variant():
+    t = parse_target("anthropic:x-1+nothink", lambda v: "default")
+    assert t == Target("anthropic", "x-1", "nothink")
+    assert t.label == "anthropic:x-1+nothink"
+    assert parse_target("anthropic+fast", lambda v: "default").label == "anthropic:default+fast"

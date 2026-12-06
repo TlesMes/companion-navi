@@ -37,6 +37,9 @@ log = logging.getLogger(__name__)
 class BrainConfig:
     vendor: str  # gemini | anthropic | echo
     models: dict[str, str]  # vendor → model id
+    # model id → 요청에 그대로 얹는 벤더 옵션(사고·effort 등). 모델마다 받는 값이 달라
+    # 벤더가 아니라 모델로 묶는다 — 예: Haiku 4.5는 effort를 받지 않는다.
+    request_options: dict[str, dict] = field(default_factory=dict)
 
     @property
     def model(self) -> str:
@@ -570,6 +573,9 @@ def load_config(
         brain=BrainConfig(
             vendor=raw["brain"]["vendor"],
             models=dict(raw["brain"]["models"]),
+            request_options={
+                k: dict(v) for k, v in (raw["brain"].get("request_options") or {}).items()
+            },
         ),
         mouth=_load_mouth(root, raw),
         wakeword=_load_wakeword(root, raw),

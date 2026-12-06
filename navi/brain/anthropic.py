@@ -8,6 +8,12 @@ config.yaml에서 vendor만 바꿔 교체(Phase 1 완료 기준 2: 벤더 교체
 현재 캐릭터 카드는 ~1.6K토큰이라 Haiku에선 최소치 미달로 조용히 no-op(에러 없음, 매 턴 전액
 청구). Sonnet/Opus로 올리면 최소치를 넘겨 자동으로 캐시가 켜진다 — 코드는 벤더 중립이라 그대로 둔다.
 검증법: usage의 cache_creation/cache_read_input_tokens가 둘 다 0이면 캐시 미작동.
+
+모델별 요청 옵션(config brain.request_options): Claude 5.5 세대는 기본으로 사고(adaptive
+thinking)를 켠 채 답해 첫 토큰이 늦다(B6 실측 2026.12.07: Haiku 5.5 1.7초, Sonnet 5.5 2.9초).
+끄는 방법이 모델마다 다르고(Haiku 5.5는 thinking disabled, Sonnet 5.5는 disabled를 거부)
+Haiku 4.5는 effort를 받지 않으므로, 옵션은 모델 id로 찾아 extra_body로 그대로 얹는다 —
+값의 뜻은 어댑터가 해석하지 않는다(새 모델이 나와도 config만 고치면 된다).
 """
 
 from __future__ import annotations
@@ -23,9 +29,10 @@ _MAX_TOKENS = 1024
 
 
 class AnthropicBrain(BrainAdapter):
-    def __init__(self, api_key: str):
+    def __init__(self, api_key: str, request_options: dict[str, dict] | None = None):
         super().__init__()
         self._client = anthropic.AsyncAnthropic(api_key=api_key)
+        self._request_options = request_options or {}
 
     async def validate(self, model: str) -> None:
         """벤더 예외를 계약상의 두 종류로 옮긴다 — 벤더 종속은 어댑터 뒤에(설계 원칙 1)."""
@@ -71,6 +78,7 @@ class AnthropicBrain(BrainAdapter):
             max_tokens=_MAX_TOKENS,
             system=system,
             messages=messages,
+            extra_body=self._request_options.get(request.model) or None,
         ) as stream:
             async for text in stream.text_stream:
                 if self._cancelled:
