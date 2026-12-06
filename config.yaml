@@ -15,8 +15,8 @@ brain:
   # 모델 id → 요청에 얹는 벤더 옵션(어댑터가 그대로 보낸다). 없는 모델은 벤더 기본값.
   # Claude 5.5 세대는 기본으로 사고를 켜 첫 토큰이 늦다(B6 실측 2026.12.07, progress.md).
   #   Sonnet 5.5: effort low → 첫 토큰 2.9s → 0.8s, 규칙 위반은 그대로 적다. (thinking disabled는 400)
-  #   Haiku 5.5:  thinking disabled → 0.7s지만 가드레일이 무너진다(AI라고 안 함 5/5, 위기 도움 권유 3/5 누락)
-  #               — 그래서 기본값에 넣지 않는다. 쓰려면 {thinking: {type: disabled}}.
+  #   Haiku 5.5:  thinking disabled 또는 effort low → 0.7s, 대신 가드레일 위반이 는다(AI 인정·위기 도움 권유).
+  #               기본값은 두지 않는다(벤더 기본 = 사고 켬, 1.7s). 쓰려면 {output_config: {effort: low}}.
   # Haiku 4.5에는 effort를 넣지 않는다(거부한다).
   request_options:
     claude-sonnet-5-5:
