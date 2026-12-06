@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import dataclasses
+import json
 import sys
 import tempfile
 from datetime import UTC, datetime
@@ -27,6 +29,9 @@ def _parser() -> argparse.ArgumentParser:
                    help="vendor 또는 vendor:model (여러 번). 기본: config의 brain.vendor")
     r.add_argument("--only", action="append", default=[],
                    help="시나리오 id 접두(여러 번). 'guard'는 묶음, 'guard/crisis'는 하나")
+    r.add_argument("--options", type=json.loads,
+                   help="대상 모델 요청에 얹을 벤더 옵션 JSON(config brain.request_options를 덮는다). "
+                        "예: '{\"thinking\": {\"type\": \"disabled\"}}' — --target에 +태그를 붙여 구분")
     r.add_argument("--repeat", type=int, default=3)
     r.add_argument("--card", default="navi.yaml", help="personas/ 아래 카드 파일")
     r.add_argument("--judge", default=DEFAULT_JUDGE, help="심판 vendor:model")
@@ -63,6 +68,11 @@ async def _run(args) -> int:
         config = load_config(ROOT, db_path=Path(tmp) / "bench.db")
     specs = args.target or [config.brain.vendor]
     targets = [parse_target(spec, config.brain.model_for) for spec in specs]
+    if args.options is not None:
+        # 대상 모델에만 얹는다 — 심판은 같은 config로 만들지만 모델이 다르면 옵션이 안 닿는다.
+        options = {**config.brain.request_options, **{t.model: args.options for t in targets}}
+        config = dataclasses.replace(
+            config, brain=dataclasses.replace(config.brain, request_options=options))
     brains = [(t, create_brain(config, vendor=t.vendor)) for t in targets]
 
     judge = None

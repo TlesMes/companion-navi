@@ -7,6 +7,7 @@
     python -m navi.bench run --target anthropic --target gemini --repeat 5
     python -m navi.bench run --only guard --show-failures
     python -m navi.bench run --target anthropic:claude-sonnet-5-5 --only proactive
+    python -m navi.bench run --target anthropic:claude-haiku-5-5+nothink         --options '{"thinking": {"type": "disabled"}}'      # 같은 모델, 요청 옵션만 바꿔
     python -m navi.bench report out/bench/a.jsonl out/bench/b.jsonl
 
 - 시나리오: scenarios.yaml / 판정: checks.py / 실행: runner.py / 집계: report.py

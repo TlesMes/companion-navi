@@ -38,16 +38,23 @@ _TS = datetime(2026, 12, 1, tzinfo=UTC)
 class Target:
     vendor: str
     model: str
+    tag: str = ""  # 같은 모델을 요청 옵션만 바꿔 비교할 때 이름표("nothink" 등)
 
     @property
     def label(self) -> str:
-        return f"{self.vendor}:{self.model}"
+        base = f"{self.vendor}:{self.model}"
+        return f"{base}+{self.tag}" if self.tag else base
 
 
 def parse_target(spec: str, default_model: Callable[[str], str]) -> Target:
-    """'anthropic' 또는 'anthropic:claude-…'. 모델을 안 적으면 config의 brain.models를 쓴다."""
+    """'anthropic', 'anthropic:claude-…', 'anthropic:claude-…+태그'.
+
+    모델을 안 적으면 config의 brain.models를 쓴다. 태그는 결과 표의 열 이름만 바꾼다 —
+    옵션 자체는 --options로 준다.
+    """
+    spec, _, tag = spec.partition("+")
     vendor, _, model = spec.partition(":")
-    return Target(vendor=vendor, model=model or default_model(vendor))
+    return Target(vendor=vendor, model=model or default_model(vendor), tag=tag)
 
 
 class FixedMemory(MemoryPort):
